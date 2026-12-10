@@ -2,7 +2,7 @@
 'use strict';
 const Q = window.PL_Q, ART = Object.fromEntries(window.PL_ART.map(a => [a.id, a])), CKE = window.PL_CKE;
 const EPOCHS = ['Antyk', 'Biblia', 'Średniowiecze'];
-const HERO = {Antyk: 'orfeusz', Biblia: 'babel', 'Średniowiecze': 'deesis'};
+const HERO = {Antyk: 'orfeusz', Biblia: 'babel', 'Średniowiecze': 'reims'};
 const app = document.getElementById('app');
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -38,7 +38,7 @@ function go() {
   const nav = {'': 'home', epoka: 'home', sesja: 'home'}[r] ?? r;
   $$('.top nav a').forEach(a => a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   (routes[r] || home)(...rest);
-  if (r !== 'sesja' && r !== 'lekcja') window.scrollTo(0, 0);
+  window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', go);
 
@@ -70,11 +70,11 @@ function home() {
     </section>
   </div>
   <div class="strip">${['prometeusz','hiob','pieta','jezdzcy','danse','priam'].map(id => `<a href="#/galeria/${id}" aria-label="${esc(ART[id].title)}">${img(ART[id])}</a>`).join('')}</div>
-  <div class="wrap"><div class="foot"><span>Reprodukcje z domeny publicznej i na licencjach Creative Commons — pełne opisy w <a href="#/galeria">Galerii</a>.</span><span>Pismo Święte: Biblia Tysiąclecia, wyd. V, Pallottinum, Poznań 2000 – cytaty w celach edukacyjnych. Przekłady: Dmochowski, Morawski, Boy-Żeleński; Horacy w oryginale.</span></div></div>`;
+  <div class="wrap"><div class="foot"><span>Reprodukcje z domeny publicznej i na licencjach Creative Commons — pełne opisy w <a href="#/galeria">Galerii</a>.</span><span>Pismo Święte: Biblia Tysiąclecia, wyd. V, Pallottinum, Poznań 2000 – cytaty w celach edukacyjnych. Przekłady (domena publiczna): Dmochowski, Morawski, Boy-Żeleński; Horacy w oryginale oraz przekładach H. Sienkiewicza, A. Asnyka i L. Rydla (Wolne Lektury).</span></div></div>`;
   $$('[data-start]').forEach(b => b.onclick = () => {
     const k = b.dataset.start;
     const pool = k === 'mix' ? Q.filter(q => q.type !== 'open') : k === 'rek' ? Q.filter(q => q.mech === 'Rękopis') : k === 'gal' ? Q.filter(q => q.mech === 'Galeria') : Q.filter(q => q.type === 'open');
-    start(pool, k === 'mix' ? 12 : 999, {Rękopis: 1}[k]);
+    start(pool, k === 'mix' ? 12 : 999, k === 'rek');
   });
 }
 
@@ -120,21 +120,25 @@ function prep() {
   else if (q.type === 'sort') S.r = Array(q.items.length).fill(null);
   else S.r = '';
 }
-function stimHTML(q) {
+function stimHTML(q, reveal = true) {
   const st = q.stimulus; if (!st) return '';
   if (st.quote) return `<blockquote class="quote"><p>${esc(st.quote)}</p><footer>${esc(st.source)}</footer></blockquote>`;
   const arts = st.art.map(id => ART[id]);
+  const capHtml = q.hideCap && !reveal
+    ? `<figcaption class="cap-hidden">Podpis odsłoni się po sprawdzeniu.</figcaption>`
+    : `<figcaption>${arts.map(cap).join('<br>')}</figcaption>`;
   return `<figure><div class="imgs n${arts.length}">${arts.map(a => img(a, '', true)).join('')}</div>
-    <figcaption>${arts.map(cap).join('<br>')}</figcaption></figure>`;
+    ${capHtml}</figure>`;
 }
 function sessionView() {
   if (!S) return home();
   const q = S.q, has = !!q.stimulus;
+  const kicker = q.hideWork && !S.done ? `${esc(q.epoch)} · ${esc(q.mech)}` : `${esc(q.epoch)} · ${esc(q.work)} · ${esc(q.mech)}`;
   app.innerHTML = `<div class="wrap">
-    <div class="sbar"><span class="kicker">${esc(q.epoch)} · ${esc(q.work)} · ${esc(q.mech)}</span><span>${S.pos + 1} / ${S.list.length}</span></div>
+    <div class="sbar"><span class="kicker">${kicker}</span><span>${S.pos + 1} / ${S.list.length}</span></div>
     <div class="prog"><i style="width:${100 * S.pos / S.list.length}%"></i></div>
     <article class="task ${has ? 'has-stim' : 'no-stim'}">
-      ${has ? `<aside class="stim">${stimHTML(q)}</aside>` : ''}
+      ${has ? `<aside class="stim">${stimHTML(q, S.done)}</aside>` : ''}
       <section>
         <h1 class="prompt">${esc(q.prompt)}</h1>
         <div id="resp"></div>
@@ -152,7 +156,7 @@ function sessionView() {
 }
 function syncGo() {
   const b = $('#go');
-  if (S.done) { b.textContent = S.pos === S.list.length - 1 ? 'Podsumowanie' : 'Dalej →'; b.disabled = false; b.onclick = next; $('#skip').hidden = true; return; }
+  if (S.done) { b.textContent = S.pos === S.list.length - 1 ? 'Podsumowanie' : 'Dalej →'; b.disabled = false; b.onclick = next; $('#skip').hidden = true; $('#end').hidden = S.pos === S.list.length - 1; return; }
   b.textContent = S.q.type === 'open' ? 'Pokaż wzór i kryteria' : 'Sprawdź';
   b.disabled = !ready(); b.onclick = check;
 }
@@ -168,7 +172,8 @@ function drawResp() {
   const q = S.q, el = $('#resp'), d = S.done;
   if (q.type === 'choice' || q.type === 'multi' || q.type === 'error') {
     const multi = q.type !== 'choice', ans = [].concat(q.answer);
-    el.innerHTML = (multi ? `<p class="hint">${q.type === 'error' ? 'Zaznacz wszystkie błędne zdania.' : 'Zaznacz wszystkie poprawne odpowiedzi.'}</p>` : '') +
+    const showHint = multi && !(q.type === 'error' && /błędne|fałszywe|błędy/i.test(q.prompt));
+    el.innerHTML = (showHint ? `<p class="hint">${q.type === 'error' ? 'Zaznacz wszystkie błędne zdania.' : 'Zaznacz wszystkie poprawne odpowiedzi.'}</p>` : '') +
       `<div class="opts" role="${multi ? 'group' : 'radiogroup'}">${S.opts.map((o, i) => {
         const on = multi ? S.r.has(o) : S.r === o;
         let c = on ? 'on' : '';
@@ -246,6 +251,11 @@ function check() {
   const ok = grade(q, S.r); S.ok = ok;
   if (ok !== null) { record(q.id, ok); S.res.push({q, ok}); }
   drawResp();
+  if (q.hideWork) $('.sbar .kicker').textContent = `${q.epoch} · ${q.work} · ${q.mech}`;
+  if (q.hideCap && $('.stim')) {
+    $('.stim').innerHTML = stimHTML(q, true);
+    $$('.stim img').forEach(i => i.onclick = () => lightbox(i.dataset.art));
+  }
   const fb = $('#fb');
   if (q.type === 'open') {
     fb.innerHTML = `<div class="fb"><h3>Wzór odpowiedzi</h3><p class="model">${esc(q.model)}</p><p>${esc(q.explain)}</p>
@@ -280,7 +290,7 @@ let gFilter = 'Wszystkie';
 function gallery(id) {
   if (id && ART[id]) return artDetail(ART[id]);
   const list = window.PL_ART.filter(a => a.id !== 'sad' && (gFilter === 'Wszystkie' || a.epoch === gFilter));
-  app.innerHTML = `<div class="wrap"><div class="ghead"><div><div class="kicker">${window.PL_ART.length - 1} dzieł</div><h1>Galeria</h1></div>
+  app.innerHTML = `<div class="wrap"><div class="ghead"><div><div class="kicker">${list.length} ${plural(list.length, 'dzieło', 'dzieła', 'dzieł')}</div><h1>Galeria</h1></div>
     <div class="gfil">${['Wszystkie', ...EPOCHS].map(f => `<button class="chip ${f === gFilter ? 'on' : ''}" data-f="${f}">${f}</button>`).join('')}</div></div>
     <div class="grid">${list.map(a => `<button class="card" data-id="${a.id}">${img(a)}<div class="t">${esc(a.title)}</div><div class="a">${esc(a.artist || a.place)}${a.artist ? ', ' + esc(a.date) : ''}</div></button>`).join('')}</div></div>`;
   $$('[data-f]').forEach(b => b.onclick = () => { gFilter = b.dataset.f; gallery(); });
@@ -319,6 +329,7 @@ function progress() {
   const eps = [...EPOCHS, 'Przekrojowe'];
   const bad = Q.filter(q => stats[q.id]?.last === false);
   app.innerHTML = `<div class="wrap sum"><div class="kicker">Zapisane na tym urządzeniu</div><h1>Postępy</h1>
+    <p class="muted" style="margin-top:10px">Licznik obejmuje ${Q.filter(q=>q.type!=='open').length} zadań sprawdzanych automatycznie (${Q.filter(q=>q.type==='open').length} pytań jawnych oceniasz według kryteriów).</p>
     <div class="bars">${eps.map(e => { const all = Q.filter(q => q.epoch === e && q.type !== 'open'), ok = all.filter(q => stats[q.id]?.last === true).length; return `<div><div class="e">${e}</div><div class="v">${ok} z ${all.length}</div><div class="bar"><i style="width:${all.length ? 100 * ok / all.length : 0}%"></i></div></div>`; }).join('')}</div>
     ${bad.length ? `<h2 style="font-size:30px">Do powtórki</h2><ul class="list">${bad.map(q => `<li><span>${esc(q.prompt)}</span><span class="muted">${esc(q.work)}</span></li>`).join('')}</ul>` : '<p class="muted">Brak błędnych odpowiedzi do powtórki.</p>'}
     <div class="row" style="margin-top:24px">${bad.length ? '<button class="btn primary" id="rep">Powtórz błędne</button>' : ''}<button class="btn" id="clr">Wyczyść postępy</button></div></div>`;
@@ -372,8 +383,8 @@ function drawLesson() {
     body = sh ? `<ul class="lsol">${q.criteria.map(c => `<li>${esc(c)}</li>`).join('')}</ul><p class="lexp">${esc(q.model)}</p>` : '';
   }
   app.innerHTML = `<div class="lstage">
-    <div class="lt"><span class="kicker">${esc(L.name)} · ${esc(q.work)}</span><span class="clock">0:00</span></div>
-    <div class="lbody ${has ? 'has-stim' : ''}">${has ? `<aside class="stim">${stimHTML(q)}</aside>` : ''}
+    <div class="lt"><span class="kicker">${q.hideWork && !sh ? esc(L.name) : `${esc(L.name)} · ${esc(q.work)}`}</span><span class="clock">0:00</span></div>
+    <div class="lbody ${has ? 'has-stim' : ''}">${has ? `<aside class="stim">${stimHTML(q, sh)}</aside>` : ''}
       <section><h1 class="prompt">${esc(q.prompt)}</h1>${body}${sh && q.type !== 'open' ? `<p class="lexp">${esc(q.explain)}</p>` : ''}</section></div>
     <div class="lbar"><button class="btn" id="lx">Zakończ</button><span>${L.pos + 1} / ${L.list.length}</span>
       <div class="row"><button class="btn" id="lp" ${L.pos === 0 ? 'disabled' : ''}>←</button><button class="btn primary" id="ls">${sh ? 'Dalej →' : 'Odsłoń'}</button></div></div></div>`;
