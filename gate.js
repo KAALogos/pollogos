@@ -11,7 +11,7 @@ async function open(key) {
   const buf = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(enc.iv)}, key, b64(enc.ct));
   const url = URL.createObjectURL(new Blob([buf], {type: 'text/javascript'}));
   await new Promise((ok, no) => { const s = document.createElement('script'); s.src = url; s.onload = ok; s.onerror = no; document.body.appendChild(s); });
-  const a = document.createElement('script'); a.src = 'app.js?v=7'; document.body.appendChild(a);
+  const a = document.createElement('script'); a.src = 'app.js?v=8'; document.body.appendChild(a);
   document.body.classList.remove('locked');
 }
 async function saved() {

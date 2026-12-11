@@ -145,8 +145,8 @@ textarea{width:100%;min-height:170px;background:var(--surface);border:1px solid 
 .act{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:26px}
 .act .row{gap:10px}
 .fb{margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
-.fb h3{font-size:26px;margin-bottom:10px}
-.fb h3.ok{color:var(--ok)} .fb h3.no{color:var(--no)}
+.fb h2{font-size:26px;margin-bottom:10px}
+.fb h2.ok{color:var(--ok)} .fb h2.no{color:var(--no)}
 .fb .sol{margin:0 0 10px}
 .fb .sol li{margin:4px 0}
 .fb p{margin:0 0 10px;color:var(--muted)}
@@ -264,9 +264,9 @@ body.lesson .top{display:none}
 .lbody:not(.has-stim) .lexp{font-size:clamp(19px,1.6vw,24px)}
 .lbody .lsol{padding-left:1.1em}
 @media (max-width:620px){
-  .top{position:static}
-  .top nav{flex-wrap:nowrap;gap:14px;overflow-x:auto;max-width:100%;scrollbar-width:none}
-  .top nav a{font-size:14px;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;padding:8px 4px}
+  .top{position:static;padding:10px 14px}
+  .top nav{flex-wrap:nowrap;gap:10px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+  .top nav a{font-size:13.5px;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;padding:8px 2px}
   .gfil .chip{min-height:44px;display:inline-flex;align-items:center;padding:8px 16px}
 }
 body.locked .top{display:none}

@@ -197,7 +197,7 @@ function drawResp() {
       if (d) c = k >= 0 && q.answer[k] === o ? 'paired ok' : 'paired no';
       return `<button class="mi ${c}" data-r="${j}" ${d ? 'disabled' : ''}><span class="b">${k >= 0 ? k + 1 : ''}</span>${esc(o)}</button>`;
     }).join('')}</div></div>`;
-    $$('[data-l]', el).forEach(b => b.onclick = () => { const i = +b.dataset.l; if (S.r[i] !== null) { S.r[i] = null; S.sel = i; } else S.sel = S.sel === i ? null : i; drawResp(); syncGo(); $(`[data-l="${i}"]`, el)?.focus(); });
+    $$('[data-l]', el).forEach(b => b.onclick = () => { const i = +b.dataset.l; if (S.r[i] !== null) S.r[i] = null; S.sel = i; drawResp(); syncGo(); $(`[data-l="${i}"]`, el)?.focus(); });
     $$('[data-r]', el).forEach(b => b.onclick = () => {
       const j = +b.dataset.r, v = S.right[j], k = S.r.indexOf(v);
       if (S.sel === null) { if (k >= 0) { S.r[k] = null; drawResp(); syncGo(); } return; }
@@ -258,14 +258,14 @@ function check() {
   }
   const fb = $('#fb');
   if (q.type === 'open') {
-    fb.innerHTML = `<div class="fb"><h3>Wzór odpowiedzi</h3><p class="model">${esc(q.model)}</p><p>${esc(q.explain)}</p>
+    fb.innerHTML = `<div class="fb"><h2>Wzór odpowiedzi</h2><p class="model">${esc(q.model)}</p><p>${esc(q.explain)}</p>
       <ul class="crit">${q.criteria.map((c, i) => `<li><label><input type="checkbox" data-c="${i}"> ${esc(c)}</label></li>`).join('')}</ul>
       <p id="critsum">Zaznacz kryteria spełnione w twojej odpowiedzi.</p></div>`;
     const upd = () => { const n = $$('[data-c]:checked', fb).length; $('#critsum').textContent = `Spełnione kryteria: ${n} z ${q.criteria.length}.`; S.crit = n; };
     $$('[data-c]', fb).forEach(c => c.onchange = upd);
     S.res.push({q, ok: null, open: true});
   } else {
-    fb.innerHTML = `<div class="fb"><h3 class="${ok ? 'ok' : 'no'}">${ok ? 'Dobrze' : 'Nie tym razem'}</h3>${ok ? '' : solutionHTML(q)}<p>${esc(q.explain)}</p></div>`;
+    fb.innerHTML = `<div class="fb"><h2 class="${ok ? 'ok' : 'no'}">${ok ? 'Dobrze' : 'Nie tym razem'}</h2>${ok ? '' : solutionHTML(q)}<p>${esc(q.explain)}</p></div>`;
   }
   syncGo(); $('#go').focus();
 }
@@ -275,8 +275,9 @@ function next() {
 }
 function summary() {
   if (!S) return home();
+  $$('.top nav a').forEach(a => a.removeAttribute('aria-current'));
   const graded = S.res.filter(r => r.ok !== null), good = graded.filter(r => r.ok).length, bad = graded.filter(r => !r.ok);
-  app.innerHTML = `<div class="wrap sum"><div class="kicker">Podsumowanie</div>
+  app.innerHTML = `<div class="wrap sum"><h1 class="sr">Podsumowanie sesji</h1><div class="kicker">Podsumowanie</div>
     <div class="big">${good}<span style="font-size:.4em;color:var(--muted)"> / ${graded.length}</span></div>
     <p class="muted">${graded.length ? 'zadań rozwiązanych poprawnie' : 'Brak zadań sprawdzanych automatycznie.'}${S.res.some(r => r.open) ? ' Zadania otwarte oceniasz według kryteriów.' : ''}</p>
     ${bad.length ? `<h2 style="font-size:30px;margin-top:40px">Do powtórki</h2><ul class="list">${bad.map(r => `<li><span>${esc(r.q.prompt)}</span><span class="muted">${esc(r.q.work)}</span></li>`).join('')}</ul>` : ''}
@@ -292,7 +293,7 @@ function gallery(id) {
   const list = window.PL_ART.filter(a => a.id !== 'sad' && (gFilter === 'Wszystkie' || a.epoch === gFilter));
   app.innerHTML = `<div class="wrap"><div class="ghead"><div><div class="kicker">${list.length} ${plural(list.length, 'dzieło', 'dzieła', 'dzieł')}</div><h1>Galeria</h1></div>
     <div class="gfil">${['Wszystkie', ...EPOCHS].map(f => `<button class="chip ${f === gFilter ? 'on' : ''}" data-f="${f}">${f}</button>`).join('')}</div></div>
-    <div class="grid">${list.map(a => `<button class="card" data-id="${a.id}">${img(a)}<div class="t">${esc(a.title)}</div><div class="a">${esc(a.artist || a.place)}${a.artist ? ', ' + esc(a.date) : ''}</div></button>`).join('')}</div></div>`;
+    <div class="grid">${list.map(a => `<button class="card" data-id="${a.id}">${img(a)}<div class="t">${esc(a.title)}</div><div class="a">${esc(a.artist || a.place)}${a.date ? ', ' + esc(a.date) : ''}</div></button>`).join('')}</div></div>`;
   $$('[data-f]').forEach(b => b.onclick = () => { gFilter = b.dataset.f; gallery(); });
   $$('.card').forEach(c => c.onclick = () => location.hash = '#/galeria/' + c.dataset.id);
 }
@@ -303,7 +304,7 @@ function artDetail(a) {
     <div class="im">${img(a, '', true)}</div>
     <div><div class="kicker">${esc(a.epoch)}</div><h1>${esc(a.title)}</h1><div class="muted">${esc(a.artist)}</div>
       <dl><dt>Data</dt><dd>${esc(a.date)}</dd><dt>Miejsce</dt><dd>${esc(a.place)}</dd>${a.photo ? `<dt>Zdjęcie</dt><dd>${esc(a.photo.replace(/^fot\. /, ''))}</dd>` : ''}
-      <dt>Licencja</dt><dd>${a.licenseUrl ? `<a href="${esc(a.licenseUrl)}" target="_blank" rel="noopener">${esc(lic)}</a>` : esc(lic)}</dd>
+      <dt>Licencja</dt><dd>${a.licenseUrl ? `<a href="${esc(a.licenseUrl)}" target="_blank" rel="noopener">${esc(lic)}</a>` : esc(lic)}${a.license.includes('CC BY-SA') ? ' (zmniejszone)' : ''}</dd>
       <dt>Źródło</dt><dd><a href="${esc(a.source)}" target="_blank" rel="noopener">Wikimedia Commons</a></dd></dl>
       ${qs.map(q => `<div class="q"><div class="kicker">${esc(q.work)}</div><p class="qq">${esc(q.prompt)}</p>
         <details class="reveal"><summary>Odpowiedź</summary><p>${esc(q.type === 'match' ? q.options.map((o, i) => o + ' → ' + q.answer[i]).join('; ') : [].concat(q.answer ?? q.model).join('; '))}</p><p class="muted">${esc(q.explain)}</p></details>
